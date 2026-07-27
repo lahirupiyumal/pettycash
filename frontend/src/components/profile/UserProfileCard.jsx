@@ -1,4 +1,4 @@
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Edit3, LogOut } from 'lucide-react';
 
 const getInitials = (fullName = '') => {
   const initials = fullName
@@ -22,7 +22,7 @@ const formatDate = (dateString) => {
   });
 };
 
-export default function UserProfileCard({ user, loading = false, onEdit }) {
+export default function UserProfileCard({ user, loading = false, onEdit, onLogout }) {
   if (loading) {
     return (
       <div className="flex min-h-[72vh] w-full items-center justify-center bg-white">
@@ -36,11 +36,44 @@ export default function UserProfileCard({ user, loading = false, onEdit }) {
 
   return (
     <section className="relative flex min-h-[72vh] w-full flex-col overflow-hidden bg-white">
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-start px-6 pb-10 pt-10 text-center sm:pt-12">
-        <div className="relative">
-          <div className="flex h-48 w-48 items-center justify-center overflow-hidden rounded-full border-[6px] border-white bg-white shadow-[0_18px_40px_-20px_rgba(15,23,42,0.55)] sm:h-52 sm:w-52">
-            <div className="flex h-full w-full items-center justify-center bg-[#f3f4f6] text-5xl font-semibold text-slate-700">
-              {getInitials(user?.fullName)}
+      <div className="absolute inset-x-0 top-0 h-36 overflow-hidden rounded-t-[32px] bg-gradient-to-r from-sky-500 via-indigo-600 to-emerald-500" />
+
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-start px-6 pb-10 pt-8 text-center sm:pt-12">
+        <div className="w-full max-w-2xl">
+          <div className="relative flex items-start justify-between">
+            <div className="relative">
+              <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-white shadow-[0_18px_40px_-20px_rgba(15,23,42,0.55)] sm:h-44 sm:w-44">
+                {user?.avatar ? (
+                  <img src={user.avatar} alt={user?.fullName} className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[#f3f4f6] text-4xl font-semibold text-slate-700">
+                    {getInitials(user?.fullName)}
+                  </div>
+                )}
+              </div>
+
+              <div className="absolute -bottom-2 left-6 flex h-10 w-10 items-center justify-center rounded-full border-4 border-white bg-emerald-500 text-white shadow-md">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => (onEdit ? onEdit() : window.alert('Edit profile'))}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white/75 px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-white"
+                aria-label="Edit profile"
+              >
+                <Edit3 className="h-4 w-4" />
+                Edit
+              </button>
+              <button
+                onClick={() => (onLogout ? onLogout() : window.alert('Logout'))}
+                className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600 shadow-sm transition hover:bg-red-100"
+                aria-label="Logout"
+              >
+                <LogOut className="h-4 w-4" />
+                Logout
+              </button>
             </div>
           </div>
 
@@ -70,16 +103,6 @@ export default function UserProfileCard({ user, loading = false, onEdit }) {
             </div>
           </div>
         </div>
-
-        <div className="mt-6 space-y-2">
-          <h1 className="text-[2.05rem] font-semibold leading-none tracking-tight text-slate-900 sm:text-[2.35rem]">
-            {user?.fullName || 'User Name'}
-          </h1>
-          <p className="text-base text-slate-500 sm:text-lg">
-            {user?.email || 'user@example.com'}
-          </p>
-        </div>
-
       </div>
     </section>
   );

@@ -15,10 +15,16 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/transactions', require('./routes/transactions'));
 app.use('/api/records', require('./routes/records'));
 app.use('/api/accountants', require('./routes/accountants'));
+app.use('/api/audit', require('./routes/audit'));
+app.use('/api/pettycash', require('./routes/payingOfficer'));
+
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
     console.log('MongoDB connected');
     app.listen(process.env.PORT, () => console.log(`Server running on port ${process.env.PORT}`));
+    
+    // Start background auto sync scheduler
+    require('./utils/scheduler').startAutoSync();
   })
   .catch(err => console.error(err));

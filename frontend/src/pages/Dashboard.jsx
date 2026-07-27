@@ -7,15 +7,19 @@ import { useRecords } from '../hooks/useRecords';
 import ImportExcelFile from '../components/ImportExcelFile';
 import Variance from '../components/Variance';
 import CashInHand from '../components/CashInHand';
+import CashFloatAmount from '../components/CashFloatAmount';
+import TotalExpenses from '../components/TotalExpenses';
+import Total from '../components/Total';
 import MonthlySummary from '../components/MonthlySummary';
 import Overview from '../components/Overview';
 import ImportedDataPage from './ImportedData';
 import Forecast from '../components/Forecast';
 import InvoiceTotal from '../components/InvoiceTotal';
 import CostCenters from '../components/CostCenters';
-import AccountantImport from './AccountantImport';
-import AccountantImportedData from './AccountantImportedData';
 import AccountantProgressAnalytics from './AccountantProgressAnalytics';
+import AccountantDashboard from './AccountantDashboard';
+import Audit from './Audit';
+import logo from '../Assert/Logo.png';
 import {
   BarChart3,
   BookUser,
@@ -30,6 +34,9 @@ import {
   Upload,
   Settings,
   UserCircle2,
+  ClipboardList,
+  Wallet,
+  DollarSign,
 } from 'lucide-react';
 
 // Route wrapper components to pass context props down to existing tab views
@@ -73,6 +80,51 @@ export function CashInHandRoute() {
     );
   }
   return <CashInHand records={records || []} />;
+}
+
+export function CashFloatAmountRoute() {
+  const { records, recordsLoading, recordsError } = useOutletContext();
+  if (recordsError) {
+    return <p className="text-red-500 text-sm bg-red-50 p-3 rounded">{recordsError}</p>;
+  }
+  if (recordsLoading) {
+    return (
+      <div className="flex justify-center items-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+  return <CashFloatAmount records={records || []} />;
+}
+
+export function TotalExpensesRoute() {
+  const { records, recordsLoading, recordsError } = useOutletContext();
+  if (recordsError) {
+    return <p className="text-red-500 text-sm bg-red-50 p-3 rounded">{recordsError}</p>;
+  }
+  if (recordsLoading) {
+    return (
+      <div className="flex justify-center items-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+  return <TotalExpenses records={records || []} />;
+}
+
+export function TotalRoute() {
+  const { records, recordsLoading, recordsError } = useOutletContext();
+  if (recordsError) {
+    return <p className="text-red-500 text-sm bg-red-50 p-3 rounded">{recordsError}</p>;
+  }
+  if (recordsLoading) {
+    return (
+      <div className="flex justify-center items-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+  return <Total records={records || []} />;
 }
 
 export function VarianceRoute() {
@@ -139,19 +191,18 @@ export function ImportExcelFileRoute() {
   return <ImportExcelFile onImportSuccess={handleImportSuccess} />;
 }
 
-export function AccountantDataRoute() {
-  const { refreshTrigger } = useOutletContext();
-  return <AccountantImportedData refreshTrigger={refreshTrigger} />;
-}
-
-export function AccountantImportRoute() {
-  const { handleAccountantImportSuccess } = useOutletContext();
-  return <AccountantImport onImportSuccess={handleAccountantImportSuccess} />;
-}
-
 export function AccountantDetailsRoute() {
   const { refreshTrigger } = useOutletContext();
+  const { user } = useAuth();
+  
+  if (user?.role === 'accountant') {
+    return <AccountantDashboard refreshTrigger={refreshTrigger} />;
+  }
   return <AccountantProgressAnalytics refreshTrigger={refreshTrigger} />;
+}
+
+export function AuditRoute() {
+  return <Audit />;
 }
 
 export default function Dashboard() {
@@ -171,20 +222,21 @@ export default function Dashboard() {
     navigate('/imported-data');
   }, [navigate]);
 
-  const handleAccountantImportSuccess = useCallback(() => {
-    setRefreshTrigger(prev => prev + 1);
-    navigate('/accountant-data');
-  }, [navigate]);
-
   const handleDeleteSuccess = useCallback(() => {
     setRefreshTrigger(prev => prev + 1);
   }, []);
 
+  const isAdmin = user?.role === 'admin';
+  const isAccountant = user?.role === 'accountant';
+  const isDepartmentLead = user?.role === 'department_lead';
+
   const menuItems = useMemo(() => {
     const items = [
       { label: 'OVERVIEW', icon: LayoutDashboard, path: '/overview' },
-      { label: 'INVOICE TOTAL', icon: ReceiptText, path: '/invoice-total' },
+      { label: 'CASH FLOAT AMOUNT', icon: Wallet, path: '/cash-float-amount' },
       { label: 'CASH IN HAND', icon: HandCoins, path: '/cash-in-hand' },
+      { label: 'TOTAL EXPENSES', icon: ReceiptText, path: '/total-expenses' },
+      { label: 'TOTAL', icon: DollarSign, path: '/total' },
       { label: 'VARIANCE', icon: PieChart, path: '/variance' },
       { label: 'Monthly Summary', icon: BarChart3, path: '/monthly-summary' },
       { label: 'Cost Centers', icon: Grid2x2, path: '/cost-centers' },
@@ -192,18 +244,76 @@ export default function Dashboard() {
       { label: 'Accountant Details', icon: BookUser, path: '/accountant-details' },
       { label: 'Imported Data', icon: FileSpreadsheet, path: '/imported-data' },
       { label: 'Import Excel File', icon: Upload, path: '/import-excel' },
-      { label: 'Accountant Data', icon: FileSpreadsheet, path: '/accountant-data' },
-      { label: 'Accountant Import', icon: Upload, path: '/accountant-import' },
     ];
 
-    if (user?.role === 'admin') {
+    if (isAdmin) {
       items.push({ label: 'ADMIN PANEL', icon: Settings, path: '/admin' });
+      items.push({ label: 'AUDIT', icon: ClipboardList, path: '/audit' });
     }
 
     items.push({ label: 'User Profile', icon: UserCircle2, path: '/profile' });
 
     return items;
-  }, [user?.role]);
+  }, [isAdmin]);
+
+  // Accountant-specific menu items
+  const accountantMenuItems = useMemo(() => {
+    if (!isAccountant) {
+      return [];
+    }
+    return menuItems.filter(item => [
+      'Accountant Details',
+    ].includes(item.label));
+  }, [isAccountant, menuItems]);
+
+  // Department Lead menu items
+  const departmentLeadMenuItems = useMemo(() => {
+    if (!isDepartmentLead) return [];
+    return menuItems.filter(item => item.label === 'Accountant Details');
+  }, [isDepartmentLead, menuItems]);
+
+  const mainMenuItems = useMemo(() => {
+    if (isAdmin || isAccountant) {
+      return [];
+    }
+
+    return menuItems.filter(item => ['OVERVIEW', 'CASH FLOAT AMOUNT', 'CASH IN HAND', 'TOTAL EXPENSES', 'TOTAL', 'VARIANCE', 'Monthly Summary', 'Cost Centers', 'Forecast'].includes(item.label));
+  }, [isAdmin, isAccountant, menuItems]);
+
+  const dataManagementItems = useMemo(() => {
+    if (!isAdmin) {
+      return [];
+    }
+
+    return menuItems.filter(item => ['Imported Data', 'Import Excel File'].includes(item.label));
+  }, [isAdmin, menuItems]);
+
+  const profileItems = useMemo(() => {
+    if (isAdmin || isAccountant) {
+      return [];
+    }
+
+    return menuItems.filter(item => item.label === 'User Profile');
+  }, [isAdmin, isAccountant, menuItems]);
+
+  // Accountant profile section (separate from regular users)
+  const accountantProfileItems = useMemo(() => {
+    if (!isAccountant) {
+      return [];
+    }
+    return menuItems.filter(item => item.label === 'User Profile');
+  }, [isAccountant, menuItems]);
+
+  const adminItems = useMemo(() => {
+    if (isAdmin) {
+      return [
+        { label: 'ADMIN PANEL', icon: Settings, path: '/admin' },
+        { label: 'AUDIT', icon: ClipboardList, path: '/audit' },
+      ];
+    }
+
+    return menuItems.filter(item => item.label === 'ADMIN PANEL' || item.label === 'AUDIT');
+  }, [isAdmin, menuItems]);
 
   const currentMenuItem = useMemo(() => {
     return menuItems.find(item =>
@@ -211,7 +321,7 @@ export default function Dashboard() {
     );
   }, [menuItems, location.pathname]);
 
-  const pageTitle = currentMenuItem ? currentMenuItem.label : 'Dashboard';
+  const pageTitle = currentMenuItem ? currentMenuItem.label : (isAdmin ? 'ADMIN PANEL' : 'Dashboard');
 
   return (
     <div className="min-h-screen flex bg-slate-100 text-slate-900">
@@ -222,22 +332,22 @@ export default function Dashboard() {
         {/* Logo Section */}
         <div className="relative flex items-center justify-center py-8 px-6 border-b border-slate-800/60">
           <img
-            src="https://upload.wikimedia.org/wikipedia/commons/e/ed/SLTMobitel_Logo.svg"
-            alt="SLT Logo"
-            className="h-16 w-auto object-contain drop-shadow-md"
+            src={logo}
+            alt="Logo"
+            className="h-20 w-auto object-contain drop-shadow-md"
           />
         </div>
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-4 py-6 space-y-7 custom-scrollbar">
           {/* Main Menu Group */}
-          {menuItems.some(item => ['OVERVIEW', 'INVOICE TOTAL', 'CASH IN HAND', 'VARIANCE', 'Monthly Summary', 'Cost Centers', 'Forecast', 'Accountant Details'].includes(item.label)) && (
+          {mainMenuItems.length > 0 && (
             <div>
               <p className="px-3 mb-3 text-[11px] font-extrabold tracking-[0.2em] text-slate-500 uppercase">
                 Main Menu
               </p>
               <div className="space-y-1">
-                {menuItems.filter(item => ['OVERVIEW', 'INVOICE TOTAL', 'CASH IN HAND', 'VARIANCE', 'Monthly Summary', 'Cost Centers', 'Forecast', 'Accountant Details'].includes(item.label)).map(({ label, icon: Icon, path }) => {
+                {mainMenuItems.map(({ label, icon: Icon, path }) => {
                   const isActive = location.pathname === path || (path === '/overview' && location.pathname === '/');
                   return (
                     <Link
@@ -260,22 +370,82 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Data Management Group */}
-          {menuItems.some(item => ['Imported Data', 'Import Excel File', 'Accountant Data', 'Accountant Import'].includes(item.label)) && (
+          {/* Department Lead Menu Group */}
+          {departmentLeadMenuItems.length > 0 && (
             <div>
               <p className="px-3 mb-3 text-[11px] font-extrabold tracking-[0.2em] text-slate-500 uppercase">
-                Data Management
+                Main Menu
               </p>
               <div className="space-y-1">
-                {menuItems.filter(item => ['Imported Data', 'Import Excel File', 'Accountant Data', 'Accountant Import'].includes(item.label)).map(({ label, icon: Icon, path }) => {
-                  const isActive = location.pathname === path || (path === '/overview' && location.pathname === '/');
-                  const isAccountant = label.includes('Accountant');
+                {departmentLeadMenuItems.map(({ label, icon: Icon, path }) => {
+                  const isActive = location.pathname === path;
                   return (
                     <Link
                       key={label}
                       to={path}
                       className={`group relative w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] font-bold transition-all duration-300 ${isActive
-                          ? isAccountant
+                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-900/50 ring-1 ring-white/10'
+                          : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
+                        }`}
+                    >
+                      <Icon className={`h-5 w-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} strokeWidth={isActive ? 2.5 : 2} />
+                      <span className="flex-1 text-left tracking-wide">{label}</span>
+                      {isActive && (
+                        <span className="absolute right-4 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_2px_rgba(255,255,255,0.5)]" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Accountant Menu Group - Shows only for accountants */}
+          {accountantMenuItems.length > 0 && (
+            <div>
+              <p className="px-3 mb-3 text-[11px] font-extrabold tracking-[0.2em] text-slate-500 uppercase">
+                Main Menu
+              </p>
+              <div className="space-y-1">
+                {accountantMenuItems.map(({ label, icon: Icon, path }) => {
+                  const isActive = location.pathname === path;
+                  return (
+                    <Link
+                      key={label}
+                      to={path}
+                      className={`group relative w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] font-bold transition-all duration-300 ${isActive
+                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-900/50 ring-1 ring-white/10'
+                          : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
+                        }`}
+                    >
+                      <Icon className={`h-5 w-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} strokeWidth={isActive ? 2.5 : 2} />
+                      <span className="flex-1 text-left tracking-wide">{label}</span>
+                      {isActive && (
+                        <span className="absolute right-4 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_2px_rgba(255,255,255,0.5)]" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Data Management Group */}
+          {dataManagementItems.length > 0 && (
+            <div>
+              <p className="px-3 mb-3 text-[11px] font-extrabold tracking-[0.2em] text-slate-500 uppercase">
+                Data Management
+              </p>
+              <div className="space-y-1">
+                {dataManagementItems.map(({ label, icon: Icon, path }) => {
+                  const isActive = location.pathname === path || (path === '/overview' && location.pathname === '/');
+                  const isAcc = label.includes('Accountant');
+                  return (
+                    <Link
+                      key={label}
+                      to={path}
+                      className={`group relative w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] font-bold transition-all duration-300 ${isActive
+                          ? isAcc
                             ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-900/50 ring-1 ring-white/10'
                             : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-900/50 ring-1 ring-white/10'
                           : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
@@ -293,13 +463,44 @@ export default function Dashboard() {
             </div>
           )}
 
-          {menuItems.some(item => item.label === 'User Profile') && (
+          {/* Profile section for regular users */}
+          {profileItems.length > 0 && (
             <div>
               <p className="px-3 mb-3 text-[11px] font-extrabold tracking-[0.2em] text-slate-500 uppercase">
                 Account
               </p>
               <div className="space-y-1">
-                {menuItems.filter(item => item.label === 'User Profile').map(({ label, icon: Icon, path }) => {
+                {profileItems.map(({ label, icon: Icon, path }) => {
+                  const isActive = location.pathname === path;
+                  return (
+                    <Link
+                      key={label}
+                      to={path}
+                      className={`group relative w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] font-bold transition-all duration-300 ${isActive
+                          ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-lg shadow-cyan-900/40 ring-1 ring-white/10'
+                          : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
+                        }`}
+                    >
+                      <Icon className={`h-5 w-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} strokeWidth={isActive ? 2.5 : 2} />
+                      <span className="flex-1 text-left tracking-wide">{label}</span>
+                      {isActive && (
+                        <span className="absolute right-4 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_2px_rgba(255,255,255,0.5)]" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Accountant Profile Section */}
+          {accountantProfileItems.length > 0 && (
+            <div>
+              <p className="px-3 mb-3 text-[11px] font-extrabold tracking-[0.2em] text-slate-500 uppercase">
+                Account
+              </p>
+              <div className="space-y-1">
+                {accountantProfileItems.map(({ label, icon: Icon, path }) => {
                   const isActive = location.pathname === path;
                   return (
                     <Link
@@ -323,13 +524,13 @@ export default function Dashboard() {
           )}
 
           {/* Admin Section */}
-          {menuItems.some(item => item.label === 'ADMIN PANEL') && (
+          {adminItems.length > 0 && (
             <div>
               <p className="px-3 mb-3 text-[11px] font-extrabold tracking-[0.2em] text-slate-500 uppercase">
                 Administration
               </p>
               <div className="space-y-1">
-                {menuItems.filter(item => item.label === 'ADMIN PANEL').map(({ label, icon: Icon, path }) => {
+                {adminItems.map(({ label, icon: Icon, path }) => {
                   const isActive = location.pathname === path || (path === '/overview' && location.pathname === '/');
                   return (
                     <Link
@@ -397,7 +598,15 @@ export default function Dashboard() {
 
         <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 overflow-x-auto">
           <div className="flex gap-2 min-w-max">
-            {menuItems.map(({ label, path }) => {
+            {/* Mobile navigation items based on role */}
+            {(isAdmin
+              ? adminItems.concat(dataManagementItems)
+              : isAccountant
+                ? accountantMenuItems.concat(accountantProfileItems)
+                : isDepartmentLead
+                  ? departmentLeadMenuItems
+                  : mainMenuItems.concat(dataManagementItems).concat(profileItems)
+            ).map(({ label, path }) => {
               const isActive = location.pathname === path || (path === '/overview' && location.pathname === '/');
               return (
                 <Link
@@ -417,22 +626,17 @@ export default function Dashboard() {
 
         <main className="flex-1 px-5 py-4 md:px-8 md:py-5 overflow-y-auto bg-[radial-gradient(circle_at_top_left,#dbeafe_0,#f1f5f9_32%,#f8fafc_100%)]">
           <div className="max-w-7xl mx-auto">
-            {location.pathname === '/accountant-details' ? (
-              <AccountantProgressAnalytics refreshTrigger={refreshTrigger} />
-            ) : (
-              <Outlet
-                context={{
-                  summary,
-                  records,
-                  recordsLoading,
-                  recordsError,
-                  refreshTrigger,
-                  handleImportSuccess,
-                  handleAccountantImportSuccess,
-                  handleDeleteSuccess,
-                }}
-              />
-            )}
+            <Outlet
+              context={{
+                summary,
+                records,
+                recordsLoading,
+                recordsError,
+                refreshTrigger,
+                handleImportSuccess,
+                handleDeleteSuccess,
+              }}
+            />
           </div>
         </main>
       </div>

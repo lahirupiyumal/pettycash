@@ -20,6 +20,15 @@ const admin = (req, res, next) => {
   }
 };
 
+const payingOfficer = (req, res, next) => {
+  if (req.user && req.user.role === 'paying_officer') {
+    next();
+  } else {
+    res.status(403).json({ message: 'Access denied. Paying Officer only.' });
+  }
+};
+
 module.exports = auth;
 module.exports.auth = auth;
 module.exports.admin = admin;
+module.exports.payingOfficer = payingOfficer;
