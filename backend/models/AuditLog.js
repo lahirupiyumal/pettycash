@@ -16,7 +16,7 @@ const auditLogSchema = new mongoose.Schema({
   },
   userRole: {
     type: String,
-    enum: ['admin', 'user', 'accountant', 'department_lead', 'department lead'],
+    enum: ['admin', 'user', 'accountant', 'department_lead', 'department lead', 'paying_officer'],
     required: true
   },
   action: {
@@ -25,7 +25,7 @@ const auditLogSchema = new mongoose.Schema({
   },
   actionType: {
     type: String,
-    enum: ['login', 'logout', 'view', 'create', 'update', 'delete', 'import', 'export', 'navigate', 'other'],
+    enum: ['login', 'logout', 'view', 'create', 'update', 'delete', 'import', 'export', 'navigate', 'submit', 'other'],
     default: 'other'
   },
   resource: {
