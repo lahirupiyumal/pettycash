@@ -308,6 +308,16 @@ const syncPettyCashForUser = async (userId) => {
   };
 
   const parseDateOfReconciliation = (val) => {
+    const buildDateResult = (year, monthIdx, day) => {
+      const d = new Date(Date.UTC(year, monthIdx, day));
+      if (d.getUTCFullYear() !== year || d.getUTCMonth() !== monthIdx || d.getUTCDate() !== day) return null;
+      return {
+        dateStr: `${String(day).padStart(2, '0')}/${String(monthIdx + 1).padStart(2, '0')}/${year}`,
+        year,
+        month: d.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })
+      };
+    };
+
     if (!val) {
       const d = new Date();
       return {
@@ -318,11 +328,8 @@ const syncPettyCashForUser = async (userId) => {
     }
 
     if (val instanceof Date) {
-      return {
-        dateStr: val.toISOString().split('T')[0],
-        year: val.getFullYear(),
-        month: val.toLocaleString('en-US', { month: 'long' })
-      };
+      const result = buildDateResult(val.getFullYear(), val.getMonth(), val.getDate());
+      if (result) return result;
     }
 
     const str = String(val).trim();
@@ -330,52 +337,27 @@ const syncPettyCashForUser = async (userId) => {
     // Check if Excel serial number
     const numVal = Number(str);
     if (!isNaN(numVal) && numVal > 30000 && numVal < 60000) {
-      const dateObj = new Date((numVal - 25569) * 86400 * 1000);
+      const dateObj = new Date(Date.UTC(1899, 11, 30) + numVal * 86400 * 1000);
       if (!isNaN(dateObj.getTime())) {
-        return {
-          dateStr: dateObj.toISOString().split('T')[0],
-          year: dateObj.getFullYear(),
-          month: dateObj.toLocaleString('en-US', { month: 'long' })
-        };
+        return buildDateResult(dateObj.getUTCFullYear(), dateObj.getUTCMonth(), dateObj.getUTCDate());
       }
     }
 
-    let parts = str.split(/[-/.]/);
+    let parts = str.split(/[-/.]/).map(part => part.trim());
     if (parts.length === 3) {
       if (parts[0].length === 4) {
         const year = parseInt(parts[0], 10);
         const monthIdx = parseInt(parts[1], 10) - 1;
         const day = parseInt(parts[2], 10);
-        const d = new Date(year, monthIdx, day);
-        if (!isNaN(d.getTime())) {
-          return {
-            dateStr: str,
-            year,
-            month: d.toLocaleString('en-US', { month: 'long' })
-          };
-        }
+        const result = buildDateResult(year, monthIdx, day);
+        if (result) return result;
       } else {
         const day = parseInt(parts[0], 10);
         const monthIdx = parseInt(parts[1], 10) - 1;
         const year = parseInt(parts[2], 10);
-        const d = new Date(year, monthIdx, day);
-        if (!isNaN(d.getTime())) {
-          return {
-            dateStr: str,
-            year,
-            month: d.toLocaleString('en-US', { month: 'long' })
-          };
-        }
+        const result = buildDateResult(year, monthIdx, day);
+        if (result) return result;
       }
-    }
-
-    const parsedDate = new Date(str);
-    if (!isNaN(parsedDate.getTime())) {
-      return {
-        dateStr: str,
-        year: parsedDate.getFullYear(),
-        month: parsedDate.toLocaleString('en-US', { month: 'long' })
-      };
     }
 
     const d = new Date();
@@ -391,7 +373,8 @@ const syncPettyCashForUser = async (userId) => {
     const row = rows[i];
     if (!row || row.length === 0 || !row[0]) continue;
 
-    const rawReconciliationDate = row[13];
+    const reconciliationDateCell = worksheet[XLSX.utils.encode_cell({ r: i, c: 13 })];
+    const rawReconciliationDate = reconciliationDateCell?.w || row[13];
     const { dateStr, year, month } = parseDateOfReconciliation(rawReconciliationDate);
     const floatVal = parseNum(row[14]);
     const expensesVal = parseNum(row[16]);
