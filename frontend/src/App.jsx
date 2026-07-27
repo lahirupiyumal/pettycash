@@ -6,6 +6,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import VerifyOtp from './pages/VerifyOtp';
 import ResetPassword from './pages/ResetPassword';
 import Profile from './pages/Profile';
+import PayingOfficerDashboard from './pages/PayingOfficerDashboard';
 import Dashboard, {
   OverviewRoute,
   InvoiceTotalRoute,
@@ -39,6 +40,24 @@ const AdminRoute = ({ children }) => {
     if (user?.role === 'department_lead') {
       return <Navigate to="/accountant-details" replace />;
     }
+    if (user?.role === 'paying_officer') {
+      return <Navigate to="/paying-officer" replace />;
+    }
+    return <Navigate to="/overview" replace />;
+  }
+  return children;
+};
+
+// Guard: only Paying Officers can access /paying-officer
+const PayingOfficerRoute = ({ children }) => {
+  const { token, user } = useAuth();
+  if (!token) return <Navigate to="/login" replace />;
+  if (user?.role !== 'paying_officer') {
+    // Redirect other roles to their appropriate home
+    if (user?.role === 'admin') return <Navigate to="/admin" replace />;
+    if (user?.role === 'accountant' || user?.role === 'department_lead') {
+      return <Navigate to="/accountant-details" replace />;
+    }
     return <Navigate to="/overview" replace />;
   }
   return children;
@@ -55,6 +74,9 @@ function DashboardIndex() {
   if (user?.role === 'department_lead') {
     return <Navigate to="/accountant-details" replace />;
   }
+  if (user?.role === 'paying_officer') {
+    return <Navigate to="/paying-officer" replace />;
+  }
   return <Navigate to="/overview" replace />;
 }
 
@@ -68,7 +90,17 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/verify-otp" element={<VerifyOtp />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          
+
+          {/* Paying Officer – standalone route outside the main Dashboard layout */}
+          <Route
+            path="/paying-officer"
+            element={
+              <PayingOfficerRoute>
+                <PayingOfficerDashboard />
+              </PayingOfficerRoute>
+            }
+          />
+
           <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>}>
             {/* Dynamic Index Route based on role */}
             <Route index element={<DashboardIndex />} />

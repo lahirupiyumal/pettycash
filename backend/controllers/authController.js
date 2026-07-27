@@ -24,16 +24,16 @@ const createAuthResponse = (user) => ({
 
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, role: requestedRole } = req.body;
+    const { name, email, password, role: requestedRole, serviceNumber } = req.body;
 
     // Automatically set role and status for admin, else use requested role or default to user
     const isAdmin = email === 'admin@gmail.com' || requestedRole === 'admin';
-    const role = isAdmin ? 'admin' : (['accountant', 'department_lead'].includes(requestedRole) ? requestedRole : 'user');
+    const role = isAdmin ? 'admin' : (['accountant', 'department_lead', 'paying_officer'].includes(requestedRole) ? requestedRole : 'user');
     const status = isAdmin ? 'approved' : 'pending';
     const isApproved = isAdmin;
 
     const hashed = await bcrypt.hash(password, 10);
-    const user = await User.create({ name, email, password: hashed, role, status, isApproved, authProvider: 'local', roleSelected: true });
+    const user = await User.create({ name, email, password: hashed, role, status, isApproved, authProvider: 'local', roleSelected: true, serviceNumber: serviceNumber || undefined });
     res.status(201).json({ message: isAdmin ? 'Admin account created' : 'Registration successful. Waiting for admin approval.' });
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -143,7 +143,7 @@ exports.selectRole = async (req, res) => {
     if (!userId || !role) {
       return res.status(400).json({ message: 'User ID and role are required.' });
     }
-    if (!['accountant', 'department_lead', 'admin'].includes(role)) {
+    if (!['accountant', 'department_lead', 'admin', 'paying_officer'].includes(role)) {
       return res.status(400).json({ message: 'Invalid role selection.' });
     }
     const user = await User.findById(userId);

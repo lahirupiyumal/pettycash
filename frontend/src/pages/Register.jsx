@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import logo from '../Assert/Logo.png';
 
 export default function Register() {
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', role: 'department_lead' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', role: 'department_lead', serviceNumber: '' });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -26,7 +26,8 @@ export default function Register() {
         name: form.name, 
         email: form.email, 
         password: form.password,
-        role: form.role
+        role: form.role,
+        serviceNumber: form.serviceNumber || undefined,
       });
       setSuccess(data.message);
       // Auto-redirect after 3 seconds
@@ -142,6 +143,7 @@ export default function Register() {
                 >
                   <option value="department_lead">Department Lead</option>
                   <option value="accountant">Accountant</option>
+                  <option value="paying_officer">Paying Officer</option>
                   <option value="admin">Admin</option>
                 </select>
                 <p className="mt-1.5 text-[10px] text-slate-400">
@@ -149,9 +151,27 @@ export default function Register() {
                     ? 'Department Lead account with team management access'
                     : form.role === 'accountant'
                     ? 'Accountant account with extended data management privileges'
+                    : form.role === 'paying_officer'
+                    ? 'Paying Officer account for submitting petty cash records'
                     : 'Admin account with full access to the dashboard'}
                 </p>
               </div>
+
+              {form.role === 'paying_officer' && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500" htmlFor="serviceNumber">Employee ID</label>
+                  <input
+                    id="serviceNumber"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-slate-900 shadow-inner outline-none transition-all duration-300 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-100"
+                    type="text"
+                    placeholder="e.g. 6196"
+                    value={form.serviceNumber}
+                    onChange={e => setForm({ ...form, serviceNumber: e.target.value })}
+                    required
+                  />
+                  <p className="mt-1.5 text-[10px] text-slate-400">Your Employee ID – used to link your petty cash submissions.</p>
+                </div>
+              )}
 
               <button 
                 type="submit"
