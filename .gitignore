@@ -84,3 +84,4 @@ typings/
 frontend/dist/
 frontend/build/
 
+config.bat
